@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Quest for the Last Lantern</title>
+  <style>
+    :root {
+      --ink: #0a0910;
+      --panel: #17132a;
+      --violet: #2d2852;
+      --gold: #edc66b;
+      --cream: #fff1c7;
+      --green: #91c7a2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 50% 20%, #29224a 0 8%, transparent 32%),
+        linear-gradient(145deg, #100d1d, #080711);
+      color: var(--cream);
+      font-family: "Courier New", monospace;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
+      mix-blend-mode: overlay;
+      z-index: 20;
+    }
+    .machine {
+      width: min(960px, 96vw);
+      height: min(720px, 96vh);
+      min-height: 620px;
+      display: grid;
+      grid-template-rows: 46px minmax(0, 1fr) 178px;
+      border: 5px solid #0b0913;
+      outline: 2px solid #665b83;
+      background: #080711;
+      box-shadow: 0 24px 70px rgba(0,0,0,.65), 0 0 45px rgba(116,92,174,.12);
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      background: linear-gradient(#30294e, #1b1732);
+      border-bottom: 3px solid #090812;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: #d9c7ef;
+    }
+    .topbar strong { color: var(--gold); font-size: 14px; }
+    .title-dots { color: #8174a5; }
+    .music-control {
+      min-height: 26px;
+      padding: 0 8px;
+      margin-left: auto;
+      margin-right: 10px;
+      font-size: 9px;
+    }
+    .screen {
+      position: relative;
+      overflow: hidden;
+      background: #111;
+      border: 4px solid #090812;
+      border-top: 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+    }
+    .scene-label {
+      position: absolute;
+      left: 12px;
+      top: 10px;
+      padding: 5px 8px 4px;
+      background: rgba(8,7,17,.78);
+      border: 1px solid rgba(237,198,107,.35);
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    .bottom {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr) 154px;
+      background: linear-gradient(180deg, #211b3b, #15122a);
+      border-top: 4px solid #090812;
+    }
+    .verbs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      align-content: start;
+      gap: 5px;
+      padding: 10px;
+      border-right: 3px solid #090812;
+    }
+    button {
+      appearance: none;
+      border: 2px solid #60557d;
+      border-radius: 0;
+      background: #29233f;
+      color: #ddd2ef;
+      min-height: 32px;
+      font: 700 12px "Courier New", monospace;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: inset 1px 1px #76688e, inset -1px -1px #0d0b18;
+    }
+    button:hover, button.active {
+      color: #171126;
+      background: var(--gold);
+      border-color: #fff0b2;
+      box-shadow: inset 1px 1px #fff6c8, inset -1px -1px #9d762e;
+    }
+    .console {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: 1fr 34px;
+      padding: 9px 12px 8px;
+    }
+    .story {
+      overflow: hidden;
+      color: #eee2bd;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .story::before {
+      content: "> ";
+      color: var(--gold);
+    }
+    .prompt {
+      display: flex;
+      align-items: center;
+      border-top: 1px solid #514761;
+      color: #aaa0c2;
+      font-size: 12px;
+    }
+    .prompt span { color: var(--gold); margin-right: 8px; }
+    #command {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #fff1c7;
+      font: 12px "Courier New", monospace;
+      text-transform: lowercase;
+    }
+    .inventory {
+      border-left: 3px solid #090812;
+      padding: 9px 10px;
+      min-width: 0;
+    }
+    .inventory h2 {
+      margin: 0 0 7px;
+      color: #a99bc6;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    #items {
+      display: grid;
+      grid-template-columns: repeat(2, 58px);
+      gap: 5px;
+    }
+    .item {
+      height: 55px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #5b526f;
+      background: #100e20;
+      color: #d2c7a5;
+      font-size: 9px;
+      text-align: center;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .item:hover { border-color: var(--gold); color: var(--gold); }
+    .item-icon { font-size: 22px; filter: sepia(.25); }
+    @media (max-width: 700px) {
+      .machine { height: 96vh; min-height: 560px; grid-template-rows: 40px minmax(0, 1fr) 220px; }
+      .bottom { grid-template-columns: 132px minmax(0, 1fr) 94px; }
+      .verbs { grid-template-columns: 1fr; gap: 3px; padding: 6px; }
+      button { min-height: 27px; font-size: 10px; }
+      .inventory { padding: 7px 5px; }
+      #items { grid-template-columns: 1fr; }
+      .item { height: 48px; }
+      .console { padding: 8px; }
+      .story { font-size: 11px; }
+      .topbar { font-size: 9px; }
+      .title-dots { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="machine">
+    <header class="topbar">
+      <strong>Quest for the Last Lantern</strong>
+      <span class="title-dots">● ● ●</span>
+      <button class="music-control" id="musicToggle" type="button">♫ Music: Off</button>
+      <span id="score">Score: 000 / 500</span>
+    </header>
+    <section class="screen" id="screen">
+      <canvas id="game" width="320" height="200" aria-label="Adventure scene"></canvas>
+      <div class="scene-label" id="sceneLabel">Moonmere Crossroads</div>
+    </section>
+    <section class="bottom">
+      <nav class="verbs" aria-label="Actions">
+        <button data-verb="look" class="active">Look</button>
+        <button data-verb="take">Take</button>
+        <button data-verb="use">Use</button>
+        <button data-verb="talk">Talk</button>
+        <button data-verb="open">Open</button>
+        <button data-verb="go">Go</button>
+      </nav>
+      <div class="console">
+        <div class="story" id="story" role="status" aria-live="polite"></div>
+        <label class="prompt"><span>&gt;</span><input id="command" autocomplete="off" spellcheck="false" placeholder="type an action"></label>
+      </div>
+      <aside class="inventory">
+        <h2>Inventory</h2>
+        <div id="items"></div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const story = document.getElementById('story');
+    const scoreEl = document.getElementById('score');
+    const sceneLabel = document.getElementById('sceneLabel');
+    const itemsEl = document.getElementById('items');
+    const command = document.getElementById('command');
+    const musicToggle = document.getElementById('musicToggle');
+
+    let audioContext = null;
+    let musicTimer = null;
+    let musicPlaying = false;
+    let musicStep = 0;
+
+    const melody = [73.42, 98.00, 110.00, 146.83, 110.00, 98.00, 82.41, 98.00,
+                    73.42, 82.41, 98.00, 123.47, 98.00, 82.41, 73.42, 65.41];
+    const bass = [36.71, 36.71, 49.00, 49.00, 41.20, 41.20, 32.70, 32.70];
+
+    function playNote(frequency, duration, type, volume, delay = 0) {
+      if (!audioContext) return;
+      const start = audioContext.currentTime + delay;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(volume, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.05);
+    }
+
+    function musicTick() {
+      const melodyNote = melody[musicStep % melody.length];
+      const bassNote = bass[Math.floor(musicStep / 4) % bass.length];
+      playNote(melodyNote, 0.42, 'triangle', 0.035);
+      playNote(melodyNote * 2, 0.18, 'sine', 0.012, 0.28);
+      playNote(bassNote, 0.65, 'triangle', 0.022);
+      musicStep++;
+    }
+
+    async function toggleMusic() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioContext.state === 'suspended') await audioContext.resume();
+
+      musicPlaying = !musicPlaying;
+      if (musicPlaying) {
+        musicTick();
+        musicTimer = setInterval(musicTick, 520);
+        musicToggle.textContent = '♫ Music: On';
+        musicToggle.classList.add('active');
+      } else {
+        clearInterval(musicTimer);
+        musicTimer = null;
+        musicToggle.textContent = '♫ Music: Off';
+        musicToggle.classList.remove('active');
+      }
+    }
+
+    musicToggle.addEventListener('click', toggleMusic);
+
+    let verb = 'look';
+    let score = 0;
+    let current = 'crossroads';
+    let inventory = [];
+    let lanternLit = false;
+    let gateOpen = false;
+    let foxFed = false;
+
+    const palette = {
+      sky: '#20164a', skyLow: '#4b315f', moon: '#f7e6a6',
+      far: '#31315d', mid: '#1d4b4b', dark: '#10262f',
+      path: '#786d62', pathLight: '#a09a78', grass: '#31585a',
+      gold: '#e2b75a', cream: '#fff1bd', red: '#9f4d54',
+      wood: '#65433a', stone: '#8c8991', water: '#315a78'
+    };
+
+    const scenes = {
+      crossroads: {
+        name: 'Moonmere Crossroads',
+        text: 'You stand beneath the old signpost. Paths vanish into mist toward the wood and the ruins.',
+        exits: { north: 'wood', east: 'ruins' },
+        draw: drawCrossroads
+      },
+      wood: {
+        name: 'Whispering Wood',
+        text: 'Silver trees crowd a narrow trail. A tiny fox watches you from the roots.',
+        exits: { south: 'crossroads', east: 'shrine' },
+        draw: drawWood
+      },
+      shrine: {
+        name: 'Forgotten Shrine',
+        text: 'An ancient shrine leans in the glade. Blue fire stirs beneath a cracked altar.',
+        exits: { west: 'wood', north: 'gate' },
+        draw: drawShrine
+      },
+      ruins: {
+        name: 'Crowned Ruins',
+        text: 'Broken towers rise from thorn. The iron gate is sealed with a crescent lock.',
+        exits: { west: 'crossroads', north: 'gate' },
+        draw: drawRuins
+      },
+      gate: {
+        name: 'The Silver Gate',
+        text: 'The last lantern is dim behind the Silver Gate, beyond the reach of mortal fire.',
+        exits: { south: 'shrine', west: 'ruins' },
+        draw: drawGate
+      }
+    };
+
+    function rect(x,y,w,h,c) { ctx.fillStyle=c; ctx.fillRect(x,y,w,h); }
+    function line(x1,y1,x2,y2,c,w=1) { ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); }
+    function poly(points,c) { ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(...points[0]); points.slice(1).forEach(p=>ctx.lineTo(...p)); ctx.closePath(); ctx.fill(); }
+    function moon() { rect(0,0,320,200,palette.sky); rect(0,90,320,110,palette.grass); ctx.fillStyle=palette.moon; ctx.beginPath(); ctx.arc(260,44,18,0,Math.PI*2); ctx.fill(); ctx.fillStyle=palette.sky; ctx.beginPath(); ctx.arc(253,38,18,0,Math.PI*2); ctx.fill(); }
+
+    function drawCrossroads() {
+      moon();
+      poly([[0,105],[42,82],[76,112],[0,128]],palette.far); poly([[320,105],[280,75],[248,112],[320,128]],palette.far);
+      rect(0,128,320,72,palette.grass);
+      poly([[118,200],[145,200],[184,126],[152,126]],palette.path);
+      poly([[145,200],[118,200],[36,174],[72,168]],palette.path);
+      poly([[184,126],[152,126],[218,115],[248,119]],palette.path);
+      rect(128,92,16,46,palette.wood); rect(124,88,24,8,palette.wood);
+      rect(128,96,16,4,palette.cream); rect(128,106,16,4,palette.cream);
+      line(136,92,136,138,'#3c2a28',3);
+      for(let i=0;i<18;i++) rect((i*37)%320,138+(i*13)%58,2,10,i%3?'#264c43':'#52705c');
+      rect(218,138,38,4,'#7f6d55'); rect(217,142,3,35,'#4e3d35'); rect(253,142,3,35,'#4e3d35');
+    }
+    function drawWood() {
+      rect(0,0,320,200,'#171a3d'); rect(0,88,320,112,'#1f4546');
+      for(let i=0;i<7;i++) {
+        const x=i*52-(i%2)*14; rect(x,70-(i%3)*12,18,130,'#193338');
+        poly([[x-18,82],[x+9,16],[x+36,82]],'#293d58');
+        poly([[x-24,112],[x+9,42],[x+42,112]],'#22374f');
+      }
+      poly([[110,200],[138,200],[171,115],[143,115]],'#6e7467');
+      rect(0,170,320,30,'#1b3938');
+      ctx.fillStyle='#bd7b68'; ctx.beginPath(); ctx.ellipse(238,143,10,7,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#d69a72'; ctx.beginPath(); ctx.ellipse(224,139,5,4,0,0,Math.PI*2); ctx.fill();
+      rect(248,140,5,5,'#b86f60');
+      ctx.fillStyle='#e6d08a'; ctx.fillRect(235,140,2,2); ctx.fillRect(242,140,2,2);
+      for(let i=0;i<25;i++) rect((i*43)%320,(i*29+80)%200,1,1,i%2?'#89a5a0':'#d9c875');
+    }
+    function drawShrine() {
+      rect(0,0,320,200,'#17152f'); rect(0,112,320,88,'#274b47');
+      rect(36,44,248,8,'#4d465d'); rect(44,52,232,48,'#373b56');
+      for(let i=0;i<6;i++) rect(50+i*38,60,12,40,i%2?'#68677a':'#56566c');
+      rect(86,108,148,54,'#77777d'); rect(96,100,128,11,'#99979c');
+      rect(134,116,52,34,'#32324a'); rect(142,123,36,27,'#4b5f66');
+      if (lanternLit) {
+        rect(150,125,20,21,'#b7e8df');
+        rect(154,121,12,29,'#62a9b0');
+        ctx.fillStyle='#baf6e8'; ctx.fillRect(158,128,4,12);
+      } else {
+        rect(154,129,12,16,'#4b6174'); rect(158,125,4,6,'#79a7ab');
+      }
+      for(let i=0;i<12;i++) rect((i*31)%320,174+(i%3)*5,4,2,'#6e7c61');
+    }
+    function drawRuins() {
+      rect(0,0,320,200,'#20183f'); rect(0,98,320,102,'#3a5050');
+      rect(24,58,38,112,'#77717e'); rect(258,50,42,120,'#77717e');
+      rect(18,50,50,12,'#9a949b'); rect(252,42,54,12,'#9a949b');
+      rect(74,80,172,90,'#242d3d');
+      rect(82,96,156,74,'#15192a');
+      rect(136,78,48,18,'#77717e'); rect(144,86,32,10,'#aaa5a3');
+      rect(0,170,320,30,'#304b45');
+      for(let i=0;i<9;i++) poly([[i*40,170],[i*40+10,170],[i*40+18,154],[i*40+8,154]],'#47605a');
+      if (gateOpen) rect(82,96,156,74,'#15192a');
+      else { rect(82,96,156,74,'#1a1a2d'); rect(92,104,136,58,'#2c2d42'); line(160,104,160,162,'#9a8da1',3); }
+    }
+    function drawGate() {
+      rect(0,0,320,200,'#17152f'); rect(0,112,320,88,'#263f43');
+      for(let i=0;i<9;i++) rect(i*38-5,60-(i%2)*12,28,112,'#7d7888');
+      rect(0,155,320,45,'#4f5d5c');
+      for(let i=0;i<7;i++) {
+        rect(i*48+8,92,5,68,'#b1a6ac');
+        rect(i*48+4,88,14,6,'#c1bac1');
+      }
+      rect(73,88,174,78,'#24263a');
+      rect(95,97,130,69,'#5f6275');
+      for(let i=0;i<10;i++) line(95+i*14,97,95+i*14,166,'#85879a',2);
+      rect(145,108,30,52,'#17182a');
+      ctx.fillStyle=lanternLit?'#ffe39a':'#756d67';
+      ctx.beginPath(); ctx.moveTo(160,116); ctx.lineTo(170,126); ctx.lineTo(166,143); ctx.lineTo(154,143); ctx.lineTo(150,126); ctx.closePath(); ctx.fill();
+      rect(154,143,12,8,'#9b7e55');
+    }
+
+    function render() {
+      scenes[current].draw();
+      sceneLabel.textContent = scenes[current].name;
+    }
+    function say(text) { story.textContent = text; }
+    function updateScore(amount) {
+      score = Math.min(500, score + amount);
+      scoreEl.textContent = `Score: ${String(score).padStart(3,'0')} / 500`;
+    }
+    function addItem(name, icon) {
+      if (!inventory.includes(name)) inventory.push(name);
+      renderInventory();
+    }
+    function removeItem(name) {
+      inventory = inventory.filter(i => i !== name);
+      renderInventory();
+    }
+    function renderInventory() {
+      const icons = { 'Silver key':'⚿', 'Blue flame':'♢', 'Red berry':'●', 'Empty lantern':'◒' };
+      itemsEl.innerHTML = inventory.length ? inventory.map(name =>
+        `<div class="item" data-item="${name}" title="${name}"><span class="item-icon">${icons[name] || '◆'}</span><span>${name}</span></div>`
+      ).join('') : '<div class="item" style="grid-column:1/-1;width:116px">empty</div>';
+    }
+
+    function handleAction(actionVerb, target) {
+      const v = actionVerb || verb;
+      const t = (target || '').trim().toLowerCase();
+      if (v === 'go') {
+        const dir = t || 'north';
+        if (scenes[current].exits[dir]) {
+          current = scenes[current].exits[dir];
+          say(scenes[current].text);
+          render();
+        } else say('A wall of thorn blocks that way.');
+        return;
+      }
+      if (v === 'look') {
+        if (!t || t === 'around' || t === 'scene') say(scenes[current].text);
+        else if (t.includes('fox') && current === 'wood') say('The fox is watching you closely. It looks hungry.');
+        else if (t.includes('altar') && current === 'shrine') say('The altar has a hollow shaped perfectly for a lantern.');
+        else if (t.includes('gate') && current === 'ruins') say(gateOpen ? 'The gate hangs open.' : 'The gate is locked by a crescent-shaped keyhole.');
+        else say(`You look at the ${t}. Nothing unusual catches your eye.`);
+        return;
+      }
+      if (v === 'take') {
+        if (t.includes('key') && current === 'wood') {
+          if (!inventory.includes('Silver key')) { addItem('Silver key','⚿'); updateScore(50); say('You take the silver key hidden beneath a silver leaf.'); }
+          else say('You already have the silver key.');
+        } else if ((t.includes('flame') || t.includes('fire')) && current === 'shrine') {
+          if (!inventory.includes('Blue flame')) { addItem('Blue flame','♢'); updateScore(75); say('The blue flame flickers obediently into your hands.'); }
+          else say('The flame is already safely held.');
+        } else if (t.includes('berry') && current === 'wood') {
+          if (!inventory.includes('Red berry')) { addItem('Red berry','●'); updateScore(25); say('You pick one of the red berries.'); }
+          else say('One berry should be enough.');
+        } else if (t.includes('lantern') && current === 'gate') {
+          if (lanternLit) { say('The lantern is yours now. Moonmere is safe from the endless night.'); updateScore(150); }
+          else say('The lantern is cold. It needs a flame unlike any mortal fire.');
+        } else say('You find nothing here to take.');
+        return;
+      }
+      if (v === 'talk') {
+        if (t.includes('fox') && current === 'wood') say(foxFed ? 'The fox has become your quiet companion.' : 'The fox chatters softly: “A red berry, and I shall show you a secret.”');
+        else if (t.includes('lantern') && current === 'gate') say('The lantern whispers of paths, promises, and one final flame.');
+        else say('No one answers. Only the wind.');
+        return;
+      }
+      if (v === 'use') {
+        if (t.includes('berry') && inventory.includes('Red berry') && current === 'wood') {
+          removeItem('Red berry'); foxFed = true; addItem('Silver key','⚿'); updateScore(50); say('The fox eats the berry, then scratches away leaves to reveal a silver key!');
+        } else if (t.includes('key') && inventory.includes('Silver key') && current === 'ruins') {
+          gateOpen = true; updateScore(100); say('The crescent key turns. Rust screams as the gate swings open.');
+        } else if (t.includes('flame') && inventory.includes('Blue flame') && current === 'shrine') {
+          lanternLit = true; updateScore(100); say('You place the blue flame in the old lantern. It burns with impossible silver light.');
+        } else if (t.includes('flame') && inventory.includes('Blue flame') && current === 'gate') {
+          lanternLit = true; updateScore(100); say('You touch the blue flame to the last lantern. It awakens with a clear silver voice!');
+          addItem('Empty lantern','◒');
+        } else say('It has no effect here.');
+        return;
+      }
+      if (v === 'open') {
+        if (t.includes('gate') || t.includes('door')) {
+          if (gateOpen) say('The gate is already open.');
+          else say('The gate is locked. It has a crescent-shaped keyhole.');
+        } else say('You see no such thing.');
+      }
+    }
+
+    document.querySelectorAll('.verbs button').forEach(button => {
+      button.addEventListener('click', () => {
+        verb = button.dataset.verb;
+        document.querySelectorAll('.verbs button').forEach(b => b.classList.remove('active'));
+        button.classList.add('active');
+        command.focus();
+      });
+    });
+
+    canvas.addEventListener('click', event => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width * 320;
+      const y = (event.clientY - rect.top) / rect.height * 200;
+      if (y > 130) {
+        if (x < 100) handleAction('go','west');
+        else if (x > 220) handleAction('go','east');
+        else if (y < 175) handleAction('go','north');
+        else handleAction('go','south');
+      } else if (current === 'wood' && x > 210) handleAction(verb,'fox');
+      else if (current === 'shrine' && x > 125 && x < 180) handleAction(verb,'altar');
+      else if (current === 'ruins' && x > 80 && x < 240) handleAction(verb,'gate');
+      else if (current === 'gate') handleAction(verb,'lantern');
+      else handleAction('look','around');
+    });
+
+    itemsEl.addEventListener('click', event => {
+      const item = event.target.closest('.item');
+      if (item?.dataset.item) handleAction('use',item.dataset.item);
+    });
+
+    command.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      const text = command.value.trim().toLowerCase();
+      command.value = '';
+      if (!text) return;
+      const words = text.split(/\s+/);
+      const known = ['look','take','use','talk','open','go','walk'];
+      let v = known.includes(words[0]) ? words[0] : verb;
+      if (v === 'walk') v = 'go';
+      const target = known.includes(words[0]) ? words.slice(1).join(' ') : text;
+      handleAction(v, target);
+    });
+
+    say(scenes.crossroads.text);
+    renderInventory();
+    render();
+  </script>
+</body>
+</html>
